@@ -97,3 +97,105 @@ ggplot2::ggsave(here(
   "study_sizes_by_category.png"
 ), height = 6, width = 9)
 ```
+
+## Longitudinal sampling comparison
+
+Next, we will make a plot to compare the studies in terms of their longitudinal sampling. To start, we need to remove any observations that don't include the sampling day.
+
+```{r clean_sampling_day}
+sampling_day_df <- clean_metadata %>%
+  # remove rows that have NA values for sampling_day
+  filter(!is.na(sampling_day))
+```
+
+Now, we can make a set of faceted histograms.
+
+```{r sampling_time_plot1, fig.width = 7, fig.height = 10}
+# use sampling_day_df data frame
+sampling_day_df %>%
+  # order studies by sample size 
+  mutate(Study = factor(Study, levels = study_order)) %>%
+  # use sampling_day on x axis, and color and group by category
+  ggplot(aes(x = sampling_day, fill = Category, group = Category)) +
+  # make histograms with 20 bins (side-by-side bars for categories)
+  geom_histogram(position = position_dodge(), bins = 20) +
+  # make one panel for each study, with varying y axes
+  facet_wrap(~Study, scale = "free_y", ncol = 1) +
+  # include axis labels and title
+  labs(
+    x = "Days since birth at sampling",
+    y = "Count",
+    title = "Distribution of sampling day across studies"
+  ) +
+  # use color-defiency friendly color scale 
+  scale_fill_viridis_d(begin = 0.1, end = 0.8) +
+  # use minimal styling for plot
+  theme_minimal() +
+  # center title 
+  theme(plot.title = element_text(hjust = 0.5))
+```
+
+We will also save this plot in the figures folder.
+
+```{r save_sample_time_plot1, eval = FALSE}
+# save plot in figures folder
+ggsave(here(
+  "figures", 
+  "sampling_timepoints_option1.png"
+), height = 6, width = 9)
+```
+
+We could also compare sampling time points between studies using boxplots. These boxplots let us visualize the distribution of sampling time points for each study, emphasizing the range and middle 50% of the sampling times for each study. Note the differences in y-axis scales. The number of points in each facet represent the number of samples in that study. 
+
+```{r sampling_time_boxplot}
+# use sampling_day_df data frame 
+sampling_day_df %>%
+  # order studies by sample size 
+  mutate(Study = factor(Study, levels = study_order)) %>%
+  # use category for x axis, sampling_day for y axis, and color by category
+  ggplot(aes(x = Category, y = sampling_day, fill = Category)) +
+  # make boxplots, not including outliers 
+  geom_boxplot(outliers = FALSE, alpha = 0.6, width = 0.5) +
+  # add (slightly noisy) points for each sampling_day
+  geom_jitter(
+    # color by category 
+    aes(fill = Category),
+    # width of jitter (how much noise to add to x axis)
+    width = 0.2,
+    # transparency of points
+    alpha = 0.5,
+    # size of points
+    size = 1.5,
+    # shape of points
+    shape = 21,
+    # outline of points 
+    color = 'black'
+  ) +
+  # make one panel for each study with free y axes
+  facet_wrap(~Study, scales = "free_y") +
+  # include axis labels and a title
+  labs(
+    x = "Category",
+    y = "Days since birth at sampling",
+    title = "Distribution of sampling day across studies"
+  ) +
+  # use color-deficiency friendly colors for the points
+  scale_fill_viridis_d(begin = 0.1, end = 0.8) +
+  # use color-deficiency friendly colors for the boxplots
+  scale_color_viridis_d(begin = 0.1, end = 0.8) +
+  # use the minimal style for the plot 
+  theme_minimal() +
+  # center the title and remove the legend for color
+  theme(plot.title = element_text(hjust = 0.5), legend.position = "none")
+```
+
+We will save this plot as well.
+
+```{r save_sampling_time_boxplot, eval = FALSE}
+# save plot in figures folder
+ggsave(here(
+  "figures", 
+  "sampling_timepoints_boxplots.png"
+), height = 6, width = 9)
+```
+
