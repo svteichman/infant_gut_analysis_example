@@ -16,7 +16,84 @@ library(ggplot2)
 ```
 
 ```{r load_data}
-clean_metadata <- readr::read_csv(here::here("processed_data", 
-                                             "clean_sample_metadata.csv"))
+# load cleaned data
+clean_metadata <- readr::read_csv(here::here(
+  "processed_data",
+  "clean_sample_metadata.csv"
+))
 ```
 
+## Sample size comparison
+
+First, we will compare the studies in terms of sample sizes. To do this, we need to count the number of observations by study and infant vs mother category.
+
+```{r sample_counts, echo = FALSE}
+# calculate sample size by study and mother/infant category
+sample_counts <- clean_metadata %>%
+  # group by study and category 
+  group_by(Study, Category) %>%
+  # count number of observations by group
+  count(name = "total")
+# view resulting sample size table
+sample_counts
+```
+
+We then create a vector to order studies by total sample size.
+
+```{r study_order}
+study_order <- sample_counts %>%
+  # group by study 
+  group_by(Study) %>%
+  # calculate sample size for each study
+  dplyr::summarise(total_both = sum(total)) %>%
+  # order studies by sample size 
+  dplyr::arrange(total_both) %>%
+  # extract study name vector (in order)
+  pull(Study)
+# print the vector of studies, ordered by sample size
+study_order
+```
+
+Next, we can make a plot to compare sample sizes.
+
+```{r plot_sample_size_ordered}
+# use sample_counts data frame 
+sample_counts %>%
+  # order studies by study_order variable 
+  mutate(Study = factor(Study, levels = study_order)) %>%
+  # use study on the x axis, sample_size on the y, and color by category
+  ggplot(aes(x = Study, y = total, fill = Category)) +
+  # make a bar plot (side-by-side bars for category)
+  geom_col(position = position_dodge())
+```
+
+We will style this plot with a theme, a color-deficiency friendly color scheme, and labels.
+
+```{r plot_sample_size_styled}
+sample_counts %>%
+  mutate(Study = factor(Study, levels = study_order)) %>%
+  ggplot(aes(x = Study, y = total, fill = Category)) +
+  geom_col(position = position_dodge()) +
+  # use color-deficiency friendly color scale 
+  ggplot2::scale_fill_viridis_d(begin = 0.1, end = 0.8) +
+  # choose minimal plot theme
+  ggplot2::theme_minimal() +
+  # include axis labels and title 
+  ggplot2::labs(
+    y = "Number of samples",
+    x = "Study",
+    title = "Number of Samples by Study and Category"
+  ) +
+  # center title
+  ggplot2::theme(plot.title = element_text(hjust = 0.5))
+```
+
+We will save this plot in the figures folder.
+
+```{r save_sample_size_plot, eval = FALSE}
+# save plot in figures folder 
+ggplot2::ggsave(here(
+  "figures", 
+  "study_sizes_by_category.png"
+), height = 6, width = 9)
+```
